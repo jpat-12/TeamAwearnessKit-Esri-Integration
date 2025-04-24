@@ -58,7 +58,7 @@ done
 
 # Start Conda & Setup for ArcGIS Push & Ammend Files
 ## Initialize Conda
-sudo conda init
+conda init
 ## Activate the Conda environment
 source /root/miniconda/bin/activate arcgis_env
 ## Check if the environment activation was successful
