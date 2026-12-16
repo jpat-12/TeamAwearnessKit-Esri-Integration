@@ -1,4 +1,5 @@
 from arcgis.gis import GIS
+from tak_esri_env import arcgis_gis
 from arcgis.features import FeatureLayerCollection
 import pandas as pd
 import time
@@ -6,7 +7,7 @@ import time
 def overwrite_feature_layer(csv_file_path, existing_layer_item_id):
     try:
         # Authentication
-        gis = GIS("link", "username", "password")
+        gis = arcgis_gis()  # credentials come from /etc/tak-esri/arcgis.env
 
         # Read the CSV data into a pandas DataFrame
         df = pd.read_csv(csv_file_path)

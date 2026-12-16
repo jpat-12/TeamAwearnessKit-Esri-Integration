@@ -56,9 +56,15 @@ cd /tmp/TeamAwearnessKit-Esri-Integration/scripts/rpm && chmod +x arcgis.sh && .
 3. ArcGIS - If the Feature layer is not updating do the following 
     - Make sure that the `append.py`, `push.py`, or `sign-in.py` is being run from inside the Conda environment 
     - To activate the Conda environment: `conda activate arcgis_env`
-    - Check that the append.py, push.py, or sign-in.py files contain the correct Enterprise Link, Account Username, and Account Password.
+    - Check that `/etc/tak-esri/arcgis.env` contains the correct Enterprise Link (`ARCGIS_URL`), Account Username (`ARCGIS_USERNAME`), and Account Password (`ARCGIS_PASSWORD`). The scripts read the credentials from this file; it must be owned by root with mode `0600`.
 
 
+
+# Security notes
+- **ArcGIS credentials** are stored only in `/etc/tak-esri/arcgis.env` (root, `0600`); the generated `sign-in.py`, `push.py` and `append.py` read them through `tak_esri_env.py`. `/opt/TAK-Esri/ArcGIS` is root-only (`0700`).
+- **Node-RED** runs as the unprivileged `nodered` user from `/var/lib/node-red` and the editor requires a login. The install script asks for a username and password and stores only the bcrypt hash, plus a random credential secret that encrypts any TLS keys saved in the flows, in `/etc/tak-esri/node-red.env` (root, `0600`). There is no default password. To change it: `node-red admin hash-pw`, put the hash in `NODE_RED_ADMIN_HASH`, then `systemctl restart node-red`.
+- **TAK Server TLS**: the flows verify the TAK Server certificate. In the "TAK Server" TLS config node, add your TAK Server CA certificate (and your client certificate/key) after importing a flow.
+- Survey123 answers are XML-escaped when they are written into CoT and KML.
 
 #### Changing ArcGIS Account & Layer Information 
 ```bash
