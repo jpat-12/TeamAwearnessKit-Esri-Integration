@@ -1,5 +1,7 @@
 import csv
+import re
 import time
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 
 def extract_lat_long(point_str):
@@ -53,13 +55,24 @@ def get_icon_path(waypoint_type):
 #    #V2event = f'<event version="2.0" uid="Survey123_{data["objectid"]}"  type="a-h-G" time="{event_time_str}" start="{event_time_str}" stale="{stale_time_str}" how="m-g"><point lat="{lat}" lon="{lon}" hae="0" ce="10.0" le="2.0" /><detail><UID Droid="Survey123_{data["team_callsign"],datetime.fromtimestamp(int(data['CreationDate']) / 1000, timezone.utc).strftime('%Y-%m-%d %H:%M:%S.%f')[:-3] }" /><usericon iconsetpath="{icon_path}" /><remarks>{remarks}</remarks><contact callsign="{data["team_callsign"]}" /><track speed="0" course="0" /></detail></event>'
 #    return event
 
+# Characters that are not allowed anywhere in an XML 1.0 document. Survey123 answers are
+# free text, so they are dropped before the value goes into CoT.
+_INVALID_XML_CHARS = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]')
+
+def clean_xml_text(value):
+    return _INVALID_XML_CHARS.sub('', str(value))
+
 def create_cot_event(data):
+    """Build one CoT event. ElementTree escapes every value, so survey answers
+    containing <, >, & or quotes cannot change the structure of the message."""
+    data = {key: clean_xml_text(value) for key, value in data.items()}
     lat, lon = extract_lat_long(data["geometry"])
     icon_path = get_icon_path(data['select_a_waypoint_of_what_you_a'])
+    submitted = datetime.fromtimestamp(int(data['CreationDate']) / 1000, timezone.utc).strftime('%Y-%m-%d %H:%M:%S.%f')[:-3]
     remarks = (f"Mission Number: {data['mission_number']}, Sortie Number: {data['sortie_number']}, "
                f"Team Leader Name: {data['team_leader_name']}, Team Leader CAPID: {data['team_leader_capid']}, "
                f"Callsign: {data['team_callsign']}, Latitude: {lat}, Longitude: {lon}, "
-               f"TimeSubmitted: {datetime.fromtimestamp(int(data['CreationDate']) / 1000, timezone.utc).strftime('%Y-%m-%d %H:%M:%S.%f')[:-3]}, "
+               f"TimeSubmitted: {submitted}, "
                f"ObjectID: {data['objectid']}")
 
     current_time = datetime.now(timezone.utc)
@@ -69,17 +82,18 @@ def create_cot_event(data):
     event_time_str = start_time.strftime('%Y-%m-%dT%H:%M:%S.%f')[:-3] + "Z"
     stale_time_str = stale_time.strftime('%Y-%m-%dT%H:%M:%S.%f')[:-3] + "Z"
 
-    event = (
-         f'<event version="2.0" uid="Survey123_{data["objectid"]}" type="a-h-G" time="{event_time_str}" '
-         f'start="{event_time_str}" stale="{stale_time_str}" how="m-g">'
-         f'<point lat="{lat}" lon="{lon}" hae="0" ce="10.0" le="2.0" />'
-         f'<detail><UID>Survey123_{data["team_callsign"]} '
-         f'{datetime.fromtimestamp(int(data["CreationDate"]) / 1000, timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]}</UID>'
-         f'><usericon iconsetpath="{icon_path}" /><remarks>{remarks}</remarks>'
-         f'<contact callsign="{data["team_callsign"]}" /><track speed="0" course="0" /></detail></event>'
-    )
+    event = ET.Element('event', {
+        'version': '2.0', 'uid': f'Survey123_{data["objectid"]}', 'type': 'a-h-G',
+        'time': event_time_str, 'start': event_time_str, 'stale': stale_time_str, 'how': 'm-g'})
+    ET.SubElement(event, 'point', {'lat': lat, 'lon': lon, 'hae': '0', 'ce': '10.0', 'le': '2.0'})
+    detail = ET.SubElement(event, 'detail')
+    ET.SubElement(detail, 'UID', {'Droid': f'Survey123_{data["team_callsign"]} {submitted}'})
+    ET.SubElement(detail, 'usericon', {'iconsetpath': icon_path})
+    ET.SubElement(detail, 'remarks').text = remarks
+    ET.SubElement(detail, 'contact', {'callsign': data['team_callsign']})
+    ET.SubElement(detail, 'track', {'speed': '0', 'course': '0'})
 
-    return event
+    return ET.tostring(event, encoding='unicode')
 
 
 def parse_csv_and_create_cot(csv_file_path, output_file_path):
