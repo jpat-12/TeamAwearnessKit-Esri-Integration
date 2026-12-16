@@ -1,9 +1,10 @@
 from arcgis.gis import GIS
+from tak_esri_env import arcgis_gis
 from arcgis.features import FeatureLayerCollection
 import pandas as pd
 
 # Authentication
-gis = GIS("", "", "")
+gis = arcgis_gis()  # credentials come from /etc/tak-esri/arcgis.env
 
 # Read the CSV data into a pandas DataFrame
 csv_file_path = 'TAK-CoT.csv'

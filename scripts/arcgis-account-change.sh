@@ -7,14 +7,14 @@
 echo -e "${BLUE}We will now set variables to personalize the install${RESET}"
 read -p "Enter the link of the enterprise you want to use (i.e. https://cap-gis.maps.arcgis.com): " e_link
 read -p "Enter the username of the enterprise: " e_username
-read -p "Enter the password of the enterprise: " e_password
+read -rsp "Enter the password of the enterprise: " e_password; echo ""
 read -p "Enter the name of the feature layer you will create: " feature_layer_name
 read -p "Enter the description you want your feature layer to have: " feature_layer_desc
 ## Double check all variables are set correctly
 echo -e "${BLUE}Are all of these correct?${RESET}"
 echo -e "${GREEN}Enterprise link: $e_link${RESET}"
 echo -e "${BLUE}Enterprise username: $e_username${RESET}"
-echo -e "${GREEN}Enterprise password: $e_password${RESET}"
+echo -e "${GREEN}Enterprise password: (hidden)${RESET}"
 echo -e "${BLUE}Feature Layer Name: $feature_layer_name${RESET}"
 echo -e "${GREEN}Feature Layer Description: $feature_layer_desc${RESET}"
 read -p "Press y to continue or any other key to re-enter the information: " confirm
@@ -22,17 +22,24 @@ read -p "Press y to continue or any other key to re-enter the information: " con
 while [ "$confirm" != "y" ]; do
     read -p "Enter the link of the enterprise you want to use (i.e. https://cap-gis.maps.arcgis.com): " e_link
     read -p "Enter the username of the enterprise: " e_username
-    read -p "Enter the password of the enterprise: " e_password
+    read -rsp "Enter the password of the enterprise: " e_password; echo ""
     read -p "Enter the name of the feature layer you will create: " feature_layer_name
     read -p "Enter the description you want your feature layer to have: " feature_layer_desc
     echo -e "${BLUE}Are all of these correct?" 
     echo -e "${GREEN}Enterprise link: $e_link${RESET}"
     echo -e "${BLUE}Enterprise username: $e_username${RESET}"
-    echo -e "${GREEN}Enterprise password: $e_password${RESET}"
+    echo -e "${GREEN}Enterprise password: (hidden)${RESET}"
     echo -e "${BLUE}Feature Layer Name: $feature_layer_name${RESET}"
     echo -e "${GREEN}Feature Layer Description: $feature_layer_desc${RESET}"
     read -p "Press y to continue or any other key to re-enter the information: " confirm
 done
+
+sudo install -d -m 0700 -o root -g root /opt/TAK-Esri/ArcGIS
+## Keep the ArcGIS credentials out of the generated scripts: they go in a root-only env file
+sudo install -d -m 0700 -o root -g root /etc/tak-esri
+sudo install -m 0600 -o root -g root /dev/null /etc/tak-esri/arcgis.env
+printf 'ARCGIS_URL=%s\nARCGIS_USERNAME=%s\nARCGIS_PASSWORD=%s\n' "$e_link" "$e_username" "$e_password" | sudo tee /etc/tak-esri/arcgis.env > /dev/null
+sudo install -m 0600 -o root -g root /tmp/TeamAwearnessKit-Esri-Integration/python-files/tak_esri_env.py /opt/TAK-Esri/ArcGIS/tak_esri_env.py
 
 
 
@@ -43,11 +50,12 @@ echo -e "${BLUE}We will now update the python script to use the feature layer li
 sudo rm /opt/TAK-Esri/ArcGIS/push.py
 sudo tee /opt/TAK-Esri/ArcGIS/push.py > /dev/null <<EOF
 from arcgis.gis import GIS
+from tak_esri_env import arcgis_gis
 from arcgis.features import FeatureLayerCollection
 import pandas as pd
 
 # Authentication
-gis = GIS("$e_link", "$e_username", "$e_password")
+gis = arcgis_gis()
 
 # Read the CSV data into a pandas DataFrame
 csv_file_path = '/var/www/html/cot-logged.csv'
@@ -86,7 +94,7 @@ echo "You are $current_user"
 source /home/$current_user/miniconda/bin/activate arcgis_env
 
 
-python3 /opt/TAK-Esri/ArcGIS/push.py
+sudo "$(command -v python3)" /opt/TAK-Esri/ArcGIS/push.py
 
 # Find Layer ID
 clear
@@ -121,6 +129,7 @@ done
 sudo rm /opt/TAK-Esri/ArcGIS/append.py
 sudo tee /opt/TAK-Esri/ArcGIS/append.py > /dev/null <<EOF
 from arcgis import GIS
+from tak_esri_env import arcgis_gis
 from arcgis.features import FeatureLayerCollection
 import pandas as pd
 import time
@@ -129,7 +138,7 @@ import os
 def overwrite_feature_layer(csv_file_path, existing_layer_item_id):
     try:
         # Authentication
-        gis = GIS("${e_link}", "${e_username}", "${e_password}")
+        gis = arcgis_gis()
 
         # Read the CSV data into a pandas DataFrame
         df = pd.read_csv(csv_file_path)
