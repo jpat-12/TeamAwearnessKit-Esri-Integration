@@ -3,12 +3,18 @@ Description=Node-Red
 After=network.target
 
 [Service]
-ExecStart=/usr/bin/env node-red
-WorkingDirectory=/root/.node-red
+# Runs as an unprivileged system user. The admin login and credential secret come
+# from a root-owned env file (mode 0600) that systemd reads before dropping privileges.
+User=nodered
+Group=nodered
+EnvironmentFile=/etc/tak-esri/node-red.env
+ExecStart=/usr/bin/env node-red --userDir /var/lib/node-red --settings /var/lib/node-red/settings.js
+WorkingDirectory=/var/lib/node-red
+UMask=0077
+NoNewPrivileges=true
 StandardOutput=inherit
 StandardError=inherit
 Restart=always
-User=root
 
 [Install]
 WantedBy=multi-user.target

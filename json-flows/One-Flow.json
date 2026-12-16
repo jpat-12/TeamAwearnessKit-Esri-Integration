@@ -219,7 +219,7 @@
         "keyname": "",
         "caname": "",
         "servername": "",
-        "verifyservercert": false,
+        "verifyservercert": true,
         "alpnprotocol": ""
     }
 ]

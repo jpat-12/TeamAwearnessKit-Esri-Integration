@@ -307,24 +307,42 @@ if [ "$node_red_install" != "y" ]; then
     echo "Node-RED is now installed"
 fi
 clear
-## Start Node-Red
-echo "" 
-echo "" 
-echo "" 
-echo -e "${BLUE}we will now test the node-red install${RESET}"
-echo ""
-echo -e "${BLUE}Exit node-red at any point to continue with the install${RESET}"
-echo ""
-echo ""
-sleep 4
-node-red
-clear
+## Set up Node-RED to run as an unprivileged user with a login
+echo -e "${BLUE}We will now set up Node-RED to run as the 'nodered' system user with an editor login${RESET}"
+if ! id nodered &> /dev/null; then
+    sudo useradd --system --home-dir /var/lib/node-red --shell /usr/sbin/nologin nodered
+fi
+sudo install -d -m 0700 -o nodered -g nodered /var/lib/node-red
+sudo install -m 0600 -o nodered -g nodered /tmp/TeamAwearnessKit-Esri-Integration/node-red/settings.js /var/lib/node-red/settings.js
+## Node-RED appends TAK traffic to this file; it must be writable by the nodered user
+if [ ! -e /var/www/html/cot-logged.txt ]; then
+    sudo install -m 0644 -o nodered -g nodered /dev/null /var/www/html/cot-logged.txt
+else
+    sudo chown nodered:nodered /var/www/html/cot-logged.txt
+fi
+## Editor login: there is no default password. The password is turned into a bcrypt hash
+## by Node-RED itself and only the hash is stored.
+read -p "Choose a Node-RED editor username: " node_red_user
+node_red_hash=""
+while [[ ! "$node_red_hash" =~ ^\$2[aby]\$ ]]; do
+    echo -e "${BLUE}Choose a Node-RED editor password (you will be asked to type it once)${RESET}"
+    node_red_hash=$(node-red admin hash-pw | grep -Eo '\$2[aby]\$[0-9]{2}\$[./A-Za-z0-9]{53}' | tail -n 1)
+    if [[ ! "$node_red_hash" =~ ^\$2[aby]\$ ]]; then
+        echo -e "${RED}Could not create a password hash. Try again.${RESET}"
+    fi
+done
+## Secrets go in a root-owned env file that systemd reads before starting Node-RED
+sudo install -d -m 0700 -o root -g root /etc/tak-esri
+sudo install -m 0600 -o root -g root /dev/null /etc/tak-esri/node-red.env
+printf 'NODE_RED_ADMIN_USER=%s\nNODE_RED_ADMIN_HASH=%s\nNODE_RED_CREDENTIAL_SECRET=%s\n' \
+    "$node_red_user" "$node_red_hash" "$(openssl rand -hex 32)" | sudo tee /etc/tak-esri/node-red.env > /dev/null
+unset node_red_hash
 ## Install service file for node-red 
 echo -e "${BLUE}We will now setup node-red as a service${RESET}"
 echo "" 
 echo -e "${BLUE}This way it will run automatically on boot${RESET}"
 ## Move the service file 
-cp /tmp/TeamAwearnessKit-Esri-Integration/service-files/node-red.service /etc/systemd/system/node-red.service
+sudo cp /tmp/TeamAwearnessKit-Esri-Integration/service-files/node-red.service /etc/systemd/system/node-red.service
 sudo systemctl daemon-reload
 sudo systemctl enable node-red.service 
 sudo systemctl daemon-reload
@@ -335,7 +353,7 @@ read node_red
 ## Troubleshoot bad install
 if [ "$node_red" != "y" ]; then
     echo -e "${BLUE}Node-RED has failed to install as a service${RESET}"
-    ls -la /root/.node-red
+    sudo ls -la /var/lib/node-red
     sudo cat /etc/systemd/system/node-red.service
     echo -e "${BLUE}Open a new terminal and investigate${RESET}"
     echo -e "${BLUE}Come back to this terminal when it is fixed${RESET}"
@@ -347,7 +365,8 @@ fi
 ## Move into online node-red setup 
 sudo service csv-cot restart
 clear 
-echo -e "${BLUE}Now please go to http://127.0.0.1:1880 to continue the node-red setup${RESET}"
+echo -e "${BLUE}Now please go to http://127.0.0.1:1880 and log in with the Node-RED username and password you just chose${RESET}"
+echo -e "${BLUE}In the TAK Server TLS config node, add your TAK Server CA certificate: certificate verification is on${RESET}"
 sleep 40 
 echo -e "${BLUE}Press enter when ready to move on${RESET}"
 read enter 

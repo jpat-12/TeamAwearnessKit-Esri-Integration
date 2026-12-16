@@ -117,7 +117,7 @@
         "keyname": "",
         "caname": "",
         "servername": "",
-        "verifyservercert": false,
+        "verifyservercert": true,
         "alpnprotocol": ""
     }, 
     {
@@ -225,7 +225,7 @@
         "keyname": "",
         "caname": "",
         "servername": "",
-        "verifyservercert": false,
+        "verifyservercert": true,
         "alpnprotocol": ""
     }
 ]
