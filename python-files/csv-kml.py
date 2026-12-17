@@ -1,7 +1,15 @@
 import csv
+import re
 import xml.etree.ElementTree as ET
 import json
 import time
+
+# Characters that are not allowed anywhere in an XML 1.0 document. ElementTree escapes
+# <, >, & and quotes, but writes these through and the KML would no longer parse.
+_INVALID_XML_CHARS = re.compile('[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ufffe\\uffff]')
+
+def clean_xml_text(value):
+    return _INVALID_XML_CHARS.sub('', str(value))
 
 def extract_lat_long(shape_str):
     """Extract latitude and longitude from the 'geometry' field."""
@@ -44,7 +52,9 @@ def get_icon_path(waypoint_type):
     return icon_paths.get(waypoint_type, "https://github.com/jpat-12/Incident-Icons/blob/main/Placeholder%20Other.png?raw=true")
 
 def create_kml_placemark(data):
-    """Create a KML placemark element from CSV data."""
+    """Create a KML placemark element from CSV data. Values are set through
+    ElementTree, which escapes them; invalid control characters are removed."""
+    data = {key: clean_xml_text(value) for key, value in data.items()}
     placemark = ET.Element("Placemark")
     placemark.set("id", str(data['objectid']))
 
@@ -101,7 +111,7 @@ def parse_csv_and_create_kml(csv_file_path, output_file_path):
         csv_reader = csv.DictReader(file)
         for row in csv_reader:
             #print(f"Processing row: {row.keys()}")  # Debugging line to print the keys of each row
-            waypoint_type = row['select_a_waypoint_of_what_you_a']
+            waypoint_type = clean_xml_text(row['select_a_waypoint_of_what_you_a'])
             waypoint_types.add(waypoint_type)
             placemark = create_kml_placemark(row)
             document.append(placemark)
