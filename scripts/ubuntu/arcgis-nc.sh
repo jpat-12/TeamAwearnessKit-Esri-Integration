@@ -66,9 +66,11 @@ done
 ## Initialize Conda
 
 
-sudo wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
-sudo chmod +x Miniconda3-latest-Linux-x86_64.sh
-sudo ./Miniconda3-latest-Linux-x86_64.sh -b -p /home/$current_user/miniconda
+# Pinned installer with a checked hash: never run an unverified download as root.
+MINICONDA_INSTALLER=Miniconda3-py312_25.11.1-1-Linux-x86_64.sh
+sudo wget https://repo.anaconda.com/miniconda/$MINICONDA_INSTALLER
+echo "498ddb7c091002e4fd76e3496d91d2d915b183d1d850bef6e060fd45e2523213  $MINICONDA_INSTALLER" | sha256sum -c - || { echo "Miniconda download failed its checksum; stopping."; exit 1; }
+sudo bash $MINICONDA_INSTALLER -b -p /home/$current_user/miniconda
 cd /home/$current_user/miniconda
 source /home/$current_user/miniconda/bin/activate 
 conda init

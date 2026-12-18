@@ -294,8 +294,8 @@ if ! command -v node &> /dev/null; then
     echo "" 
     echo -e "${BLUE}Node.js is not installed. Installing Node.js...${RESET}"
     sleep 3 
-    curl -fsSL https://rpm.nodesource.com/setup_18.x | sudo bash -
-    sudo dnf install -y nodejs
+    # Node.js 20 from the distribution's own signed AppStream repo, not a piped remote script.
+    sudo dnf module install -y nodejs:20
 
 fi
 ## Double check install
@@ -389,11 +389,11 @@ else
     ## Navigate to /root
     cd /root
     ## Download Miniconda installer
-    wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
-    ## Make the installer executable
-    chmod +x Miniconda3-latest-Linux-x86_64.sh
-    ## Run the installer silently (-b) and specify the installation directory
-    ./Miniconda3-latest-Linux-x86_64.sh -b -p /root/miniconda
+    # Pinned installer with a checked hash: never run an unverified download as root.
+    MINICONDA_INSTALLER=Miniconda3-py312_25.11.1-1-Linux-x86_64.sh
+    wget https://repo.anaconda.com/miniconda/$MINICONDA_INSTALLER
+    echo "498ddb7c091002e4fd76e3496d91d2d915b183d1d850bef6e060fd45e2523213  $MINICONDA_INSTALLER" | sha256sum -c - || { echo "Miniconda download failed its checksum; stopping."; exit 1; }
+    bash $MINICONDA_INSTALLER -b -p /root/miniconda
     ## Navigate to Miniconda installation directory
     cd /root/miniconda
     ## Initialize conda
