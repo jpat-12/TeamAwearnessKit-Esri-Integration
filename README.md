@@ -1,52 +1,116 @@
+# Survey123 To Team Awearness Kit
+
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/jpat)
 
-![TAK-Esri](img/TAK-EsriBreakdown1.png?raw=true "TAK-Esri")
-# Survey123 To Team Awearness Kit
+Shows Survey123 reports on your team's TAK map, and saves TAK positions and points back to ArcGIS.
 
 > **Setting up something new? Use [infra-TAK](https://github.com/takwerx/infra-TAK).** It is the maintained route for this
 > integration. This repository is kept for existing installs and gets fixes only.
 
-## What this repo does 
-1. Takes Survey123 data and sends them as a CoT Message to a TAKServer/TAKClients 
-2. Logs CoT Messages from the TAKServer and sends them to a feature layer in ArcGIS Online. 
-    - This only will pull Unit & Point Messages. We have some range & bearing handeling in production. 
+![TAK-Esri](img/TAK-EsriBreakdown1.png?raw=true "TAK-Esri")
 
-# Required Prerequisites
-1. ArcGIS Online or ArcGIS Enterprise Account 
-2. TAKServer with TCP Port 
-3. Machine with SSH configured (Can be the same as the machine running the TAKServer)
+**The words used here**
 
-## Launch Full Setup Scripts
+| Word | Meaning |
+|---|---|
+| **TAK** | Team Awareness Kit: map apps that show a team where everyone is. **TAK Server** connects them |
+| **CoT** | Cursor on Target: the message format TAK uses for a point on the map |
+| **ArcGIS** | Esri's mapping system. A **feature layer** is one set of map data in it |
+| **[Survey123](https://survey123.arcgis.com)** | Esri's app for forms. Its answers are stored in a feature layer |
+| **Node-RED** | A tool that passes data between systems. The installer sets it up |
 
-1. **[Youtube Walkthrough](https://youtu.be/H09OvsmY5X0)** <br />
-2. **[Esri-TAK Group](https://arcg.is/1DyOD80)** <br />
-3. **[Survey Template](https://survey123.arcgis.com/surveys)** <br />
-4. **[Node-Red-Flow](https://github.com/jpat-12/TeamAwearnessKit-Esri-Integration/blob/main/json-flows/One-Flow.json)** <br />
+## What this repo does
 
+1. Takes Survey123 answers and sends them as CoT messages to TAK Server and the people connected to it.
+2. Records CoT messages from TAK Server and sends them to a feature layer in ArcGIS Online. Only units and points are
+   sent, not shapes or lines.
 
-### Ubuntu 24.04 (Does not support Ubuntu 20.04 or 22.04)
-#### Step #1 
+You can install part 1 alone.
+
+## What you need
+
+- An **ArcGIS Online or ArcGIS Enterprise** account
+- A **survey** in Survey123 with a few test answers already sent in, and the link to its feature layer
+- A **TAK Server**, its address and port, and its CA certificate
+- A machine to run this on, with **Ubuntu 24.04** or **Rocky Linux 8 or 9**. Ubuntu 20.04 and 22.04 are not supported.
+  It can be the TAK Server itself
+- An account on that machine that can use `sudo`, and about an hour
+
+Helpful: the [video walkthrough](https://youtu.be/H09OvsmY5X0), the [Esri-TAK group](https://arcg.is/1DyOD80) and
+[Survey123's templates](https://survey123.arcgis.com/surveys).
+
+> **Your survey's questions matter.** The scripts expect certain field names, such as `mission_number`,
+> `team_callsign` and `select_a_waypoint_of_what_you_a`. If your survey uses other names, change them in
+> `python-files/csv-cot.py`.
+
+## Install
+
+The scripts ask questions as they go. Keep your ArcGIS and TAK Server details at hand. Run everything as `root`: type
+`sudo -i` first.
+
+### Step 1: Survey123 to TAK
+
+**Ubuntu 24.04**
+
 ```bash
-cd /tmp && sudo apt install git -y && sudo git clone https://github.com/jpat-12/TeamAwearnessKit-Esri-Integration.git && cd /tmp/TeamAwearnessKit-Esri-Integration/scripts/ubuntu && chmod +x initial.sh && ./initial.sh && cd /opt/TAK-Esri && ls -la 
-```
-#### Step #2 
-```bash
-cd /tmp/TeamAwearnessKit-Esri-Integration/scripts/ubuntu && chmod +x arcgis.sh && systemctl restart csv-download.service --no-pager && ./arcgis.sh && cd /opt/TAK-Esri && ls -la 
-```
-
-### Rocky 8 & Rocky 9
-#### Step #1
-```bash
-cd /tmp && sudo dnf install git -y && sudo git clone https://github.com/jpat-12/TeamAwearnessKit-Esri-Integration.git && cd /tmp/TeamAwearnessKit-Esri-Integration/scripts/rpm && chmod +x initial.sh && ./initial.sh && cd /opt/TAK-Esri && ls -la 
-```
-#### Step #2 
-```bash
-cd /tmp/TeamAwearnessKit-Esri-Integration/scripts/rpm && chmod +x arcgis.sh && ./arcgis.sh && systemctl restart csv-download.service --no-pager && cd /opt/TAK-Esri && ls -la 
+sudo apt install git -y
+cd /tmp
+sudo git clone https://github.com/jpat-12/TeamAwearnessKit-Esri-Integration.git
+cd /tmp/TeamAwearnessKit-Esri-Integration/scripts/ubuntu
+sudo chmod +x initial.sh
+./initial.sh
 ```
 
+**Rocky Linux 8 or 9**
+
+```bash
+sudo dnf install git -y
+cd /tmp
+sudo git clone https://github.com/jpat-12/TeamAwearnessKit-Esri-Integration.git
+cd /tmp/TeamAwearnessKit-Esri-Integration/scripts/rpm
+sudo chmod +x initial.sh
+./initial.sh
+```
+
+Keep the folder in `/tmp`: the scripts look for it there.
+
+### Step 2: connect Node-RED to TAK Server
+
+1. Open `http://<this machine>:1880` and sign in with the user name and password you chose during step 1.
+2. Import [`json-flows/One-Flow.json`](json-flows/One-Flow.json) (menu → **Import**).
+3. Enter your TAK Server's address and port, and add its CA certificate in the **TAK Server** TLS setting.
+4. Click **Deploy**.
+
+### Step 3 (optional): TAK to ArcGIS
+
+If the first script told you to open a new terminal, do that first.
+
+**Ubuntu 24.04**
+
+```bash
+cd /tmp/TeamAwearnessKit-Esri-Integration/scripts/ubuntu
+sudo chmod +x arcgis.sh
+sudo systemctl restart csv-download.service --no-pager
+./arcgis.sh
+```
+
+**Rocky Linux 8 or 9**
+
+```bash
+cd /tmp/TeamAwearnessKit-Esri-Integration/scripts/rpm
+sudo chmod +x arcgis.sh
+./arcgis.sh
+sudo systemctl restart csv-download.service --no-pager
+```
+
+## Check that it works
+
+1. Send in a test answer in Survey123.
+2. Wait a minute, then look at the map in a TAK app that is connected to your TAK Server. The point should appear.
+3. If you did step 3, move a TAK user and look at the new layer in ArcGIS.
 
 # Troubleshooting
-1. Ensure all services are running 
+1. Ensure all services are running. Check one with `sudo systemctl status csv-cot.service`, for example 
     - `feature-layer-update.service`
     - `cot-csv.service`
     - `csv-cot.service`
