@@ -2,6 +2,7 @@ import xml.etree.ElementTree as ET
 import csv
 import re
 import time
+from tak_esri_env import data_path
 
 def parse_cot_messages(xml_content):
     """ Parse COT messages from the given XML content and return a list of dictionaries """
@@ -88,8 +89,8 @@ def main(input_file, output_file):
     write_csv(unique_messages, output_file)
 
 if __name__ == "__main__":
-    input_file = '/var/www/html/cot-logged.txt'
-    output_file = '/var/www/html/cot-logged.csv'
+    input_file = data_path('cot-logged.txt')
+    output_file = data_path('cot-logged.csv')
     main(input_file, output_file)
     print('parsed')
     time.sleep(4)  # Sleep for 60 seconds before the next iteration

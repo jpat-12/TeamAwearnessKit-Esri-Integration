@@ -8,6 +8,8 @@ After=network.target
 User=nodered
 Group=nodered
 EnvironmentFile=/etc/tak-esri/node-red.env
+# TAK_ESRI_DATA_DIR: where the flows read and write their files
+EnvironmentFile=-/etc/tak-esri/tak-esri.env
 ExecStart=/usr/bin/env node-red --userDir /var/lib/node-red --settings /var/lib/node-red/settings.js
 WorkingDirectory=/var/lib/node-red
 UMask=0077

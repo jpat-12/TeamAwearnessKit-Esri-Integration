@@ -1,5 +1,5 @@
 from arcgis.gis import GIS
-from tak_esri_env import arcgis_gis
+from tak_esri_env import arcgis_gis, data_path
 from arcgis.features import FeatureLayerCollection
 import pandas as pd
 import time
@@ -36,7 +36,7 @@ def overwrite_feature_layer(csv_file_path, existing_layer_item_id):
         print(f"An error occurred: {e}")
 
 if __name__ == "__main__":
-    csv_file_path = '/var/www/html/file_name.csv'
+    csv_file_path = data_path('cot-logged.csv')
     existing_layer_item_id = "file_id"  # Replace with your existing layer item ID
 
     while True:
