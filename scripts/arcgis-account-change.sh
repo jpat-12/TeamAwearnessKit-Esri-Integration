@@ -1,11 +1,13 @@
 #!/bin/bash
+## Private directory for the working files (sets TAK_ESRI_DATA_DIR)
+source /tmp/TeamAwearnessKit-Esri-Integration/scripts/data-dir.sh || exit 1
 
 
 
 
 # Set variables for the feature layer
 echo -e "${BLUE}We will now set variables to personalize the install${RESET}"
-read -p "Enter the link of the enterprise you want to use (i.e. https://cap-gis.maps.arcgis.com): " e_link
+read -p "Enter the link of the enterprise you want to use (i.e. https://example.maps.arcgis.com): " e_link
 read -p "Enter the username of the enterprise: " e_username
 read -rsp "Enter the password of the enterprise: " e_password; echo ""
 read -p "Enter the name of the feature layer you will create: " feature_layer_name
@@ -20,7 +22,7 @@ echo -e "${GREEN}Feature Layer Description: $feature_layer_desc${RESET}"
 read -p "Press y to continue or any other key to re-enter the information: " confirm
 ## Loop To Correct incorrect variables
 while [ "$confirm" != "y" ]; do
-    read -p "Enter the link of the enterprise you want to use (i.e. https://cap-gis.maps.arcgis.com): " e_link
+    read -p "Enter the link of the enterprise you want to use (i.e. https://example.maps.arcgis.com): " e_link
     read -p "Enter the username of the enterprise: " e_username
     read -rsp "Enter the password of the enterprise: " e_password; echo ""
     read -p "Enter the name of the feature layer you will create: " feature_layer_name
@@ -50,7 +52,7 @@ echo -e "${BLUE}We will now update the python script to use the feature layer li
 sudo rm /opt/TAK-Esri/ArcGIS/push.py
 sudo tee /opt/TAK-Esri/ArcGIS/push.py > /dev/null <<EOF
 from arcgis.gis import GIS
-from tak_esri_env import arcgis_gis
+from tak_esri_env import arcgis_gis, data_path, share_new_layer
 from arcgis.features import FeatureLayerCollection
 import pandas as pd
 
@@ -58,7 +60,7 @@ import pandas as pd
 gis = arcgis_gis()
 
 # Read the CSV data into a pandas DataFrame
-csv_file_path = '/var/www/html/cot-logged.csv'
+csv_file_path = data_path('cot-logged.csv')
 df = pd.read_csv(csv_file_path)
 
 # Define the name and description for the new feature layer
@@ -79,8 +81,8 @@ csv_item = gis.content.add(item_properties=csv_item_properties, data=csv_file_pa
 # Publish the CSV as a feature layer
 csv_lyr = csv_item.publish()
 
-# Share the feature layer with the public or a specific group
-csv_lyr.share(everyone=True)
+# Private unless TAK_ESRI_SHARE_LAYER in /etc/tak-esri/tak-esri.env says otherwise
+share_new_layer(csv_lyr)
 
 print(f"Feature layer created: {csv_lyr.url}")
 EOF
@@ -129,7 +131,7 @@ done
 sudo rm /opt/TAK-Esri/ArcGIS/append.py
 sudo tee /opt/TAK-Esri/ArcGIS/append.py > /dev/null <<EOF
 from arcgis import GIS
-from tak_esri_env import arcgis_gis
+from tak_esri_env import arcgis_gis, data_path
 from arcgis.features import FeatureLayerCollection
 import pandas as pd
 import time
@@ -166,7 +168,7 @@ def overwrite_feature_layer(csv_file_path, existing_layer_item_id):
         print(f"An error occurred: {e}")
 
 if __name__ == "__main__":
-    csv_file_path = "${csv_file_path}"
+    csv_file_path = data_path('cot-logged.csv')
     existing_layer_item_id = "${file_id}"
 
     while True:

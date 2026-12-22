@@ -35,6 +35,8 @@ clear
 echo -e "${BLUE}We will now write to the csv-download.py file & pull down the survey data${RESET}"
 ## Making directory 
 sudo mkdir -p /opt/TAK-Esri
+## Private directory for the working files (sets TAK_ESRI_DATA_DIR)
+source /tmp/TeamAwearnessKit-Esri-Integration/scripts/data-dir.sh || exit 1
 cd /opt/TAK-Esri
 ## Writing to csv-download
 echo -e "${BLUE}What is the Survey123 Feature Layer Link?${RESET}"
@@ -56,9 +58,10 @@ fi
 sudo sudo cat <<EOF > /opt/TAK-Esri/csv-download.py
 import geopandas as gpd
 import time
+from tak_esri_env import data_path
 url = "$survey123_feature_layer_link"
 gdf = gpd.read_file(url + "?where=1%3D1&outFields=*&f=geojson")
-gdf.to_csv("survey.csv", index=False)
+gdf.to_csv(data_path("survey.csv"), index=False)
 EOF
 echo -e "${BLUE}csv-download.py file has been written${RESET}"
 ## Check csv-download works 
@@ -66,8 +69,8 @@ sudo python3 csv-download.py
 clear
 echo -e "${BLUE}The survey data should be downloaded${RESET}"
 clear
-sudo cat /opt/TAK-Esri/survey.csv 
-echo "sudo cat /opt/TAK-Esri/survey.csv"
+sudo cat $TAK_ESRI_DATA_DIR/survey.csv 
+echo "sudo cat $TAK_ESRI_DATA_DIR/survey.csv"
 echo -e "${BLUE}Does survey.csv have contents (y/n)${RESET}"
 read s123 
 ## Verifying csv-download downloads survey123 data
@@ -90,17 +93,18 @@ if [ "$s123" != "y" ]; then
     ## Write to the csv-download.py file
     echo "import geopandas as gpd" >> /opt/TAK-Esri/csv-download.py
     echo "import time" >> /opt/TAK-Esri/csv-download.py
+    echo "from tak_esri_env import data_path" >> /opt/TAK-Esri/csv-download.py
     echo "url = \"$survey123_feature_layer_link\"" >> /opt/TAK-Esri/csv-download.py
     echo 'gdf = gpd.read_file(url + "?where=1%3D1&outFields=*&f=geojson")' >> /opt/TAK-Esri/csv-download.py
-    echo 'gdf.to_csv("survey.csv", index=False)' >> /opt/TAK-Esri/csv-download.py
+    echo 'gdf.to_csv(data_path("survey.csv"), index=False)' >> /opt/TAK-Esri/csv-download.py
     echo -e "${BLUE}csv-download.py file has been written${RESET}"
     ## Check csv-download works 
     python3 /opt/TAK-Esri/csv-download.py 
     clear
     echo -e "${BLUE}The survey data should be downloaded${RESET}"
     clear
-    sudo cat /opt/TAK-Esri/survey.csv 
-    echo "sudo cat /opt/TAK-Esri/survey.csv"
+    sudo cat $TAK_ESRI_DATA_DIR/survey.csv 
+    echo "sudo cat $TAK_ESRI_DATA_DIR/survey.csv"
     echo -e "${BLUE}This loop will continue until it does have the proper data${RESET}"
     echo -e "${BLUE}Does survey.csv have contents (y/n)${RESET}"
     read s123
@@ -109,7 +113,6 @@ if [ "$s123" = "y" ]; then
     #echo "while True:" >> /opt/TAK-Esri/csv-download.py
     #echo "    # Download the data using geopandas" >> /opt/TAK-Esri/csv-download.py
     ##echo "    gdf = gpd.read_file(url + "?where=1%3D1&outFields=*&f=geojson")" >> /opt/TAK-Esri/csv-download.py
-    #echo "    gdf.to_csv("survey.csv", index=False)" >> /opt/TAK-Esri/csv-download.py
     #echo "    print('Feature Layer downloaded')" >> /opt/TAK-Esri/csv-download.py
     #echo "    # Wait 5 seconds b4 next download" >> /opt/TAK-Esri/csv-download.py
     #echo "    time.sleep(5)" >> /opt/TAK-Esri/csv-download.py
@@ -150,7 +153,6 @@ if [ "$s123" = "y" ]; then
     echo "print('Feature Layer downloaded')" >> /opt/TAK-Esri/csv-download.py
     echo "time.sleep(5)" >> /opt/TAK-Esri/csv-download.py
     sed -i 's/fError: {e}/f"Error: {e}"/' /opt/TAK-Esri/csv-download.py
-    sed -i 's/gdf.to_csv(survey.csv, index=False)/gdf.to_csv("survey.csv", index=False)/' /opt/TAK-Esri/csv-download.py
     clear     
     echo "Printing while loop to /opt/TAK-Esri/csv-download.py"
     echo "[Unit]" >> /etc/systemd/system/csv-download.service
@@ -189,8 +191,8 @@ cd /opt/TAK-Esri
 sudo python3 csv-cot.py
 ## Double check the output
 clear
-sudo cat /var/www/html/survey-cot.txt
-echo "/opt/TAK-Esri/survey-cot.txt"
+sudo cat $TAK_ESRI_DATA_DIR/survey-cot.txt
+echo "$TAK_ESRI_DATA_DIR/survey-cot.txt"
 echo -e "${BLUE}Does survey-cot.txt have contents (y/n)${RESET}"
 read csvcot
 if [ "$csvcot" != "y" ]; then
@@ -200,11 +202,11 @@ if [ "$csvcot" != "y" ]; then
      exit 1
 else 
     echo "while True:" >> /opt/TAK-Esri/csv-cot.py
-    echo "    parse_csv_and_create_cot('survey.csv', '/var/www/html/survey-cot.txt')" >> /opt/TAK-Esri/csv-cot.py
+    echo "    parse_csv_and_create_cot(csv_file_path, output_file_path)" >> /opt/TAK-Esri/csv-cot.py
     echo "    print('Parsed CSV and updated survey-cot.txt')" >> /opt/TAK-Esri/csv-cot.py
     echo "    time.sleep(5)" >> /opt/TAK-Esri/csv-cot.py
     clear
-    echo -e "${BLUE}The output of XML-CoT messages is now in the file /var/www/html/survey-cot.txt${RESET}"
+    echo -e "${BLUE}The output of XML-CoT messages is now in the file $TAK_ESRI_DATA_DIR/survey-cot.txt${RESET}"
     echo "" 
     echo "" 
     echo "" 
@@ -245,8 +247,8 @@ sudo python3 csv-kml.py
 clear
 ## Double check the output
 clear
-sudo cat /var/www/html/survey123.kml
-echo "sudo cat /opt/TAK-Esri/survey123.kml"
+sudo cat $TAK_ESRI_DATA_DIR/survey123.kml
+echo "sudo cat $TAK_ESRI_DATA_DIR/survey123.kml"
 echo -e "${BLUE}Does survey123.kml have contents (y/n)${RESET}"
 read csvkml
 if [ "$csvkml" != "y" ]; then
@@ -255,11 +257,11 @@ if [ "$csvkml" != "y" ]; then
      echo -e "${RED}You may need to contact the rego manager to gain assistance with this error${RESET}"
      exit 1
 else 
-    echo -e "${BLUE}The output of XML-CoT messages is now in the file /var/www/html/survey123.kml${RESET}"
+    echo -e "${BLUE}The output of XML-CoT messages is now in the file $TAK_ESRI_DATA_DIR/survey123.kml${RESET}"
     echo "" >> /opt/TAK-Esri/csv-kml.py
     echo "while True:" >> /opt/TAK-Esri/csv-kml.py
-    echo "    parse_csv_and_create_kml('survey.csv', '/var/www/html/survey123.kml')" >> /opt/TAK-Esri/csv-kml.py
-    echo "    print('Parsed CSV and updated /var/www/html/survey123.kml')" >> /opt/TAK-Esri/csv-kml.py
+    echo "    parse_csv_and_create_kml(csv_file_path, output_file_path)" >> /opt/TAK-Esri/csv-kml.py
+    echo "    print('Parsed CSV and updated survey123.kml')" >> /opt/TAK-Esri/csv-kml.py
     echo "    time.sleep(5)" >> /opt/TAK-Esri/csv-kml.py
     clear
     echo "" 
@@ -309,17 +311,8 @@ fi
 clear
 ## Set up Node-RED to run as an unprivileged user with a login
 echo -e "${BLUE}We will now set up Node-RED to run as the 'nodered' system user with an editor login${RESET}"
-if ! id nodered &> /dev/null; then
-    sudo useradd --system --home-dir /var/lib/node-red --shell /usr/sbin/nologin nodered
-fi
 sudo install -d -m 0700 -o nodered -g nodered /var/lib/node-red
 sudo install -m 0600 -o nodered -g nodered /tmp/TeamAwearnessKit-Esri-Integration/node-red/settings.js /var/lib/node-red/settings.js
-## Node-RED appends TAK traffic to this file; it must be writable by the nodered user
-if [ ! -e /var/www/html/cot-logged.txt ]; then
-    sudo install -m 0644 -o nodered -g nodered /dev/null /var/www/html/cot-logged.txt
-else
-    sudo chown nodered:nodered /var/www/html/cot-logged.txt
-fi
 ## Editor login: there is no default password. The password is turned into a bcrypt hash
 ## by Node-RED itself and only the hash is stored.
 read -p "Choose a Node-RED editor username: " node_red_user

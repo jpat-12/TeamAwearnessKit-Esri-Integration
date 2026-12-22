@@ -1,10 +1,11 @@
 import shutil
 import os
 from datetime import datetime
+from tak_esri_env import data_path
 
 # Define source and base destination directories
-source_file = '/var/www/html/cot-logged.txt'
-base_destination_dir = '/var/www/html/cot-messages-logged/'
+source_file = data_path('cot-logged.txt')
+base_destination_dir = data_path('cot-messages-logged')
 
 # Get current UTC date and time
 current_utc_time = datetime.utcnow()
