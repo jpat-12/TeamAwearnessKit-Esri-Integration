@@ -3,6 +3,7 @@ import re
 import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
+from tak_esri_env import data_path
 
 def extract_lat_long(point_str):
     point_str = point_str.replace("POINT (", "").replace(")", "")
@@ -108,5 +109,7 @@ def parse_csv_and_create_cot(csv_file_path, output_file_path):
         for event in events:
             file.write(event + '\n')
 
-parse_csv_and_create_cot('survey.csv', '/var/www/html/survey-cot.txt')
+csv_file_path = data_path('survey.csv')
+output_file_path = data_path('survey-cot.txt')
+parse_csv_and_create_cot(csv_file_path, output_file_path)
 

@@ -3,6 +3,7 @@ import re
 import xml.etree.ElementTree as ET
 import json
 import time
+from tak_esri_env import data_path
 
 # Characters that are not allowed anywhere in an XML 1.0 document. ElementTree escapes
 # <, >, & and quotes, but writes these through and the KML would no longer parse.
@@ -125,4 +126,6 @@ def parse_csv_and_create_kml(csv_file_path, output_file_path):
     tree.write(output_file_path, encoding='utf-8', xml_declaration=True)
 
 # Pull CSV from 'survey.csv' and write to 'survey123.kml'
-parse_csv_and_create_kml('survey.csv', '/var/www/html/survey123.kml')
+csv_file_path = data_path('survey.csv')
+output_file_path = data_path('survey123.kml')
+parse_csv_and_create_kml(csv_file_path, output_file_path)

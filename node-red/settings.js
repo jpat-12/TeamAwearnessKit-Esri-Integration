@@ -23,6 +23,9 @@ if (!credentialSecret) {
     throw new Error("NODE_RED_CREDENTIAL_SECRET must be set (see /etc/tak-esri/node-red.env).");
 }
 
+// The flows build their file paths from this variable (set in /etc/tak-esri/tak-esri.env).
+process.env.TAK_ESRI_DATA_DIR = process.env.TAK_ESRI_DATA_DIR || "/var/lib/tak-esri";
+
 module.exports = {
     flowFile: "flows.json",
     credentialSecret: credentialSecret,
