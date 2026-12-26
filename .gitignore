@@ -1,0 +1,19 @@
+# Private files, SDK files and builds that must never be committed
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials.json
+*.har
+*.pcap
+CoreConfig.xml
+*.tfstate
+*.tfvars
+truststore*
+.DS_Store
+Thumbs.db
